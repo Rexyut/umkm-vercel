@@ -1,32 +1,36 @@
 import postgres from "postgres";
 
-// Vercel Marketplace (Supabase/Neon) mengisi salah satu variabel ini otomatis.
-const raw =
-  process.env.POSTGRES_URL ||
-  process.env.DATABASE_URL ||
-  process.env.POSTGRES_PRISMA_URL;
+let client: ReturnType<typeof postgres> | undefined;
 
-if (!raw) {
-  throw new Error(
-    "Variabel database tidak ditemukan. Hubungkan database di Vercel (Storage) atau isi POSTGRES_URL di .env.local."
-  );
-}
+// Koneksi dibuat saat pertama dipakai, bukan saat build,
+// sehingga deploy tetap berhasil walaupun database belum terhubung.
+function getClient() {
+  if (client) return client;
 
-// Buang query-string tambahan (mis. ?supa=base-pooler) agar tidak dikirim sebagai parameter server.
-const url = new URL(raw);
-url.search = "";
+  // Vercel Marketplace (Supabase/Neon) mengisi salah satu variabel ini otomatis.
+  const raw =
+    process.env.POSTGRES_URL ||
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL;
 
-const globalForDb = globalThis as unknown as { sql?: ReturnType<typeof postgres> };
+  if (!raw) {
+    throw new Error("Database belum terhubung: variabel POSTGRES_URL tidak ditemukan.");
+  }
 
-export const sql =
-  globalForDb.sql ??
-  postgres(url.toString(), {
+  // Buang query-string tambahan (mis. ?supa=base-pooler) agar tidak dikirim sebagai parameter server.
+  const url = new URL(raw);
+  url.search = "";
+
+  client = postgres(url.toString(), {
     ssl: "require",
     prepare: false, // wajib untuk connection pooler (pgbouncer)
     max: 1,
   });
+  return client;
+}
 
-if (process.env.NODE_ENV !== "production") globalForDb.sql = sql;
+export const sql = ((strings: TemplateStringsArray, ...values: unknown[]) =>
+  (getClient() as any)(strings, ...values)) as unknown as ReturnType<typeof postgres>;
 
 export async function ensureTable() {
   await sql`
