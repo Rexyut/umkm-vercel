@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 // Ubah konstanta ini sesuai UMKM pilihan Anda.
 const UMKM = {
   nama: "Dapur Pamulang",
-  tagline: "Kue tradisional dan jajanan pasar buatan rumah, dari Pamulang.",
+  tagline: "Kue tradisional dan jajanan pasar buatan saya, dari Pamulang.",
 };
 const MAHASISWA = { nama: "Ezy Arya Putra", nim: "241011701053" };
 
